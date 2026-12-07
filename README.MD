@@ -43,7 +43,7 @@ Copy-Item src/.env.example src/.env
 Ainda dentro de `backend/`:
 
 ```bash
-uv run uvicorn src.main:app --reload
+uv run fastapi dev src/main.py
 ```
 
 A API ficará disponível em `http://127.0.0.1:8000`. O modo `--reload` reinicia o servidor quando os arquivos mudam; use apenas durante o desenvolvimento.

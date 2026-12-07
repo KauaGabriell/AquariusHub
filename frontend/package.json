@@ -10,7 +10,8 @@
     "openapi:types": "openapi-typescript http://127.0.0.1:8000/openapi.json -o src/api/schema.d.ts",
     "format": "biome format --write src",
     "lint": "biome lint src",
-    "check": "biome check src"
+    "check": "biome check src",
+    "test:styles": "npm run build && node --test tests/tailwind-theme.test.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

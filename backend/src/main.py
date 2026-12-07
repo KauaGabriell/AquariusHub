@@ -1,17 +1,32 @@
-from dotenv import load_dotenv
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPExceptions
+
+from src.core.config import settings
 
 app = FastAPI()
 
-load_dotenv()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.frontend_url],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 
-@app.get("/health")
-def health():
-    return {"message": "API OK!"}
+class HealthResponse(BaseModel):
+    status: int
+    message: str
+
+
+@app.get("/health", name="Verifica saúde da API")
+def health() -> HealthResponse:
+    return HealthResponse(status=200, message="API OK!")
 
 
 @app.exception_handler(StarletteHTTPExceptions)

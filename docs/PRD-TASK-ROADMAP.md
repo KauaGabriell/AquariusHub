@@ -65,10 +65,12 @@ Uma task termina quando comportamento e permissão estão testados, migração n
 #### 0.3 — Inicializar frontend React (3 SP)
 
 - **Disciplina:** Engenharia. **Depende de:** 0.2. **Risco:** acoplar UI ao banco/implementação interna. **Saída:** app web inicia e consome resposta simples da API.
-- [ ] Criar aplicação React com roteamento e configuração de ambiente.
-- [ ] Criar cliente HTTP com tratamento consistente de erro e sessão expirada.
-- [ ] Definir base de layout responsivo, navegação e estados de carregamento.
-- [ ] Confirmar consumo do contrato OpenAPI sem duplicar regras de permissão na UI.
+- [x] Criar aplicação React com roteamento.
+- [x] Configurar ambiente do cliente API.
+- [x] Criar cliente HTTP com tratamento consistente de erro e sessão expirada.
+- [x] Definir base de layout responsivo e navegação.
+- [x] Definir estados de carregamento.
+- [x] Confirmar consumo do contrato OpenAPI sem duplicar regras de permissão na UI.
 
 #### 0.4 — Configurar PostgreSQL, migrações e transações (5 SP)
 

@@ -1,128 +1,96 @@
 # AquariusHub
 
-Aplicação em desenvolvimento para organizar atividades pessoais e compartilhadas. A proposta do produto inclui tarefas, lembretes, compromissos, hábitos e uma visão diária, com acesso por workspaces.
-
-> **Status atual:** API com rota de health check e frontend React inicial. Os demais módulos descritos no PRD e no roadmap ainda não estão implementados.
-
-## Stack atual
-
-- Python 3.13+
-- FastAPI
-- Uvicorn
-- pytest e FastAPI TestClient
-- `uv` para dependências e ambiente do backend
-- React, TypeScript, Vite, React Router e Tailwind CSS no frontend
-- Node.js 20.19+ ou 22.12+
-
-SQLAlchemy e Alembic já estão declarados como dependências, mas a conexão com banco e as migrações ainda não estão configuradas.
+Aplicação em desenvolvimento para organizar atividades pessoais e compartilhadas. Hoje o projeto tem uma API FastAPI com health check, frontend React inicial e modelos SQLAlchemy de usuários, workspaces e membros.
 
 ## Requisitos
 
-- Python 3.13 ou superior
-- [uv](https://docs.astral.sh/uv/)
+- Python 3.13+ e [uv](https://docs.astral.sh/uv/)
+- Node.js 20.19+ ou 22.12+
+- Docker Desktop ou Docker Engine com Docker Compose
 
-## Instalação
+## Executar localmente
 
-No terminal, a partir da raiz do repositório:
-
-```bash
-cd backend
-uv sync
-```
-
-`uv sync` cria/atualiza o ambiente virtual e instala as dependências registradas em `pyproject.toml` e `uv.lock`.
-
-Copie o exemplo de configuração antes de iniciar a API:
+No PowerShell, na raiz do repositório, crie os três arquivos de ambiente e inicie o PostgreSQL:
 
 ```powershell
-Copy-Item src/.env.example src/.env
+Copy-Item .env.example .env
+Copy-Item backend/src/.env.example backend/src/.env
+Copy-Item frontend/.env.example frontend/.env
+docker compose up -d postgres
 ```
 
-## Executar a API
+Mantenha `DATABASE_URL` em `backend/src/.env` alinhada às variáveis do banco principal em `.env`.
 
-Ainda dentro de `backend/`:
+Em um terminal, inicie a API:
 
-```bash
+```powershell
+cd backend
+uv sync
+uv run alembic upgrade head
 uv run fastapi dev src/main.py
 ```
 
-A API ficará disponível em `http://127.0.0.1:8000`. O modo `--reload` reinicia o servidor quando os arquivos mudam; use apenas durante o desenvolvimento.
+### Migrações
 
-### Rotas disponíveis
+Após alterar os models, em `backend/`, gere a migration e revise `migrations/versions/` antes de aplicá-la:
 
-| Método | Caminho | Resultado |
-|---|---|---|
-| `GET` | `/health` | `200 OK` e `{"status":200,"message":"API OK!"}` |
-
-Exemplo de chamada:
-
-```bash
-curl http://127.0.0.1:8000/health
+```powershell
+uv run alembic revision --autogenerate -m "descricao"
+uv run alembic upgrade head
 ```
 
-Documentação interativa gerada pelo FastAPI:
-
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- ReDoc: `http://127.0.0.1:8000/redoc`
-
-## Testes
-
-Execute na pasta `backend/`:
-
-```bash
-uv run pytest -q
-```
-
-O teste atual valida o status HTTP e o JSON retornado por `GET /health`, usando `TestClient`.
-
-## Frontend
-
-Instale e execute a aplicação em outro terminal, a partir da raiz do repositório:
+Em outro terminal, inicie o frontend:
 
 ```powershell
 cd frontend
-Copy-Item .env.example .env
 npm install
 npm run dev
 ```
 
-O Vite disponibiliza o web app em `http://localhost:5173`. A Home consulta `GET /health` e exibe o estado da API. O fluxo de sessão ainda não está implementado.
+Frontend: `http://localhost:5173` · API: `http://localhost:8000` · Docs da API: `http://localhost:8000/docs`
 
-## Estrutura do repositório
+> [!WARNING]
+> A imagem Bitnami Legacy do PostgreSQL está fixada para uso local temporário e não recebe atualizações.
 
-```text
-.
-├── backend/
-│   ├── src/
-│   │   ├── main.py       # Aplicação FastAPI e rota health
-│   │   └── worker.py     # Ponto reservado para o worker; ainda sem implementação
-│   ├── tests/
-│   │   └── test_health.py
-│   ├── pyproject.toml
-│   └── uv.lock
-├── frontend/
-│   ├── src/
-│   │   ├── api/           # Cliente HTTP e tipos gerados do OpenAPI
-│   │   ├── components/    # Componentes compartilhados
-│   │   ├── layouts/       # Estrutura comum das páginas
-│   │   ├── pages/         # Páginas
-│   │   ├── App.tsx        # Rotas
-│   │   └── main.tsx       # Entrada do React Router
-│   ├── package.json
-│   └── vite.config.ts
-├── docs/
-│   ├── ARQUITETURA.md
-│   ├── DER.md
-│   ├── PRD.md
-│   └── PRD-TASK-ROADMAP.md
-└── README.MD
+## Verificações automatizadas
+
+Para executar o gate completo no PowerShell, na raiz do repositório:
+
+```powershell
+Copy-Item .env.example .env # somente na primeira execução local
+./scripts/quality-check.ps1
 ```
 
-## Documentação do produto
+O script sincroniza as dependências travadas, roda Ruff (`check` e `format --check`), pytest, Biome, build e testes do frontend e, por fim, executa os testes de integração PostgreSQL. Qualquer etapa com falha interrompe o gate e retorna erro.
 
-Os documentos em `docs/` registram a proposta e o planejamento, não funcionalidades já disponíveis:
+No Linux/macOS ou CI, com as variáveis `POSTGRES_TEST_USER`, `POSTGRES_TEST_PASSWORD` e `POSTGRES_TEST_DATABASE` disponíveis:
 
-- [PRD](docs/PRD.md): requisitos e escopo planejado.
-- [Arquitetura](docs/ARQUITETURA.md): decisões arquiteturais propostas.
-- [DER](docs/DER.md): modelo lógico proposto; não é esquema aplicado ao banco.
-- [Roadmap](docs/PRD-TASK-ROADMAP.md): etapas planejadas para implementação.
+```bash
+bash scripts/quality-check.sh
+```
+
+Para executar somente um grupo, use os comandos a partir de cada pasta:
+
+```powershell
+# backend/
+uv sync --locked --all-groups
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -q
+
+# frontend/
+npm ci
+npm run check:ci
+```
+
+### Integração com PostgreSQL
+
+O runner local lê as configurações de teste do ambiente ou de `.env`, escolhe uma porta livre e cria um projeto Docker Compose exclusivo para a execução. Ele aplica migrações antes dos testes e remove o container, rede e dados mesmo em caso de falha. `TEST_DATABASE_URL` aponta sempre para `aquariushub_test`; o script nunca usa a URL do banco de desenvolvimento como fallback.
+
+Para rodar apenas essa parte:
+
+```powershell
+./scripts/run-integration-check.ps1
+```
+
+O workflow obrigatório em `.github/workflows/quality.yml` executa o mesmo gate em pushes para `main` e pull requests. Credenciais fornecidas ao CI são apenas para o banco efêmero de teste.

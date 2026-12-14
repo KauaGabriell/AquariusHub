@@ -9,9 +9,12 @@
     "preview": "vite preview",
     "openapi:types": "openapi-typescript http://127.0.0.1:8000/openapi.json -o src/api/schema.d.ts",
     "format": "biome format --write src",
+    "format:check": "biome format src",
     "lint": "biome lint src",
     "check": "biome check src",
-    "test:styles": "npm run build && node --test tests/tailwind-theme.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:styles": "npm run build && node --test tests/tailwind-theme.test.mjs",
+    "check:ci": "npm run format:check && npm run lint && npm run build && npm test"
   },
   "dependencies": {
     "react": "^19.3.1",

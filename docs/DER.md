@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Status | Proposta para discussão; não é esquema físico nem migração Alembic |
-| Atualização | 03/12/2026 |
+| Atualização | 14/12/2026 |
 | Fontes | [PRD.md](PRD.md), [ARQUITETURA.md](ARQUITETURA.md) e [PRD-TASK-ROADMAP.md](PRD-TASK-ROADMAP.md) |
 | Banco previsto | PostgreSQL |
 
@@ -31,6 +31,7 @@ erDiagram
     USUARIO {
         uuid id PK
         string email UK
+        string username UK
         string senha_hash
         string totp_segredo_cifrado
         string avatar_chave

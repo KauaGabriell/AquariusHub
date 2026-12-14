@@ -61,7 +61,7 @@
 
 ### MVP
 
-1. Acesso por convite, login com senha e segundo fator TOTP, sessão, recuperação com códigos de uso único e perfil com avatar.
+1. Acesso por convite, login com username ou e-mail e senha, segundo fator TOTP, sessão, recuperação com códigos de uso único e perfil com avatar.
 2. Administração geral de workspaces, membros, papéis e seções concedidas; auditoria.
 3. Tarefas avulsas ou recorrentes, com responsáveis opcionais.
 4. Lembretes independentes, avulsos ou recorrentes.
@@ -111,7 +111,7 @@ Prioridade **Must** significa requisito do MVP; **Future** significa fase poster
 
 | ID | Requisito | Prioridade | Aceite principal |
 |---|---|---|---|
-| RF-01 | Convite restrito ao admin; criação e autenticação de contas | Must | Cadastro público rejeitado; convite válido usado uma vez |
+| RF-01 | Convite restrito ao admin; criação e autenticação de contas | Must | Cadastro público rejeitado; convite válido usado uma vez; username e e-mail únicos; login aceita username ou e-mail |
 | RF-02 | TOTP obrigatório para todos, sessão e códigos de recuperação | Must | Sessão expirada exige novo login com segundo fator; código de recuperação não reutilizável |
 | RF-03 | Perfil e avatar | Must | Usuário envia, substitui e visualiza avatar; arquivo inválido é rejeitado |
 | RF-04 | Workspaces, membros e papéis por workspace | Must | Admin cria e configura; convidado só acessa workspaces aos quais pertence |
@@ -157,7 +157,7 @@ Prioridade **Must** significa requisito do MVP; **Future** significa fase poster
 
 | Entidade | Dados/relações essenciais |
 |---|---|
-| Usuário | Identidade, credenciais protegidas, estado de TOTP, avatar, fuso, vínculos Google/Telegram |
+| Usuário | Username e e-mail únicos, credenciais protegidas, estado de TOTP, avatar, fuso, vínculos Google/Telegram |
 | Workspace e participação | Workspace, membro, papel, seções liberadas e estado de acesso |
 | Tarefa | Workspace, criador, nome, descrição, prioridade, prazo, regra de repetição, responsáveis, ocorrências e estado |
 | Lembrete | Workspace, criador, título, descrição, horário, regra de repetição, destinatários e ocorrências |

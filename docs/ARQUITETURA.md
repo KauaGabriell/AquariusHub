@@ -119,7 +119,7 @@ Uma VPS serve React estático e API via proxy HTTPS; o backend também roda um w
 
 | Módulo | Responsabilidade e contrato | Dono dos dados | Dependências permitidas |
 |---|---|---|---|
-| Identidade | Convite, usuário, senha, TOTP, códigos de recuperação, sessão, avatar, vínculos externos | Usuário, sessão, fatores, perfil, conexões | Persistência; autorização consultada por outros módulos |
+| Identidade | Convite, usuário, username/e-mail, senha, TOTP, códigos de recuperação, sessão, avatar, vínculos externos | Usuário, sessão, fatores, perfil, conexões | Persistência; autorização consultada por outros módulos |
 | Workspaces/autorização | Criação pelo admin, participação, papel e concessão por seção | Workspace, membro, grants | Identidade; fornece decisão de acesso |
 | Tarefas | Validação, responsáveis, recorrência, ocorrência, conclusão | Tarefa, regra, ocorrência, responsáveis | Autorização; agenda aviso no módulo notificações |
 | Lembretes | Registro independente, repetição e ocorrência | Lembrete, regra, ocorrência, destinatários | Autorização; notificações |

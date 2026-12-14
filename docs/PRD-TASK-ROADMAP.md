@@ -75,11 +75,11 @@ Uma task termina quando comportamento e permissão estão testados, migração n
 #### 0.4 — Configurar PostgreSQL, migrações e transações (5 SP)
 
 - **Disciplina:** Engenharia, DevOps. **Depende de:** 0.2. **Risco:** migração divergente do modelo. **Saída:** banco local reproduzível.
-- [ ] Configurar conexão SQLAlchemy e ciclo de sessão por operação.
-- [ ] Configurar Alembic e primeira migração de infraestrutura mínima.
-- [ ] Documentar criação, aplicação e revisão manual de migrações.
-- [ ] Testar migração em banco limpo e transação com rollback de erro.
-- [ ] Preparar banco isolado para testes de integração.
+- [x] Configurar conexão SQLAlchemy e ciclo de sessão por operação.
+- [x] Configurar Alembic e primeira migração de infraestrutura mínima.
+- [x] Documentar criação, aplicação e revisão manual de migrações.
+- [x] Testar migração em banco limpo e transação com rollback de erro.
+- [x] Preparar banco isolado para testes de integração.
 
 #### 0.5 — Configurar verificações automatizadas (5 SP)
 
@@ -104,10 +104,10 @@ Uma task termina quando comportamento e permissão estão testados, migração n
 #### 1.1 — Criar contas por convite no backend (8 SP)
 
 - **Disciplina:** Engenharia, QA. **Depende de:** 0.4. **Risco:** cadastro não autorizado. **Saída:** conta criada apenas com convite válido.
-- [ ] Modelar usuário e convite com expiração, uso único e emissor admin.
+- [ ] Modelar usuário com username e e-mail únicos, além de convite com expiração, uso único e emissor admin.
 - [ ] Criar fluxo de bootstrap seguro do único administrador geral.
 - [ ] Criar operação para admin emitir e revogar convite.
-- [ ] Criar aceite de convite com senha protegida e validação de duplicidade de identidade.
+- [ ] Criar aceite de convite com senha protegida e validação de username e e-mail duplicados.
 - [ ] Bloquear cadastro público e reutilização de convite.
 - [ ] Cobrir convite inválido, expirado, revogado e duplicado em teste de integração.
 
@@ -152,7 +152,7 @@ Uma task termina quando comportamento e permissão estão testados, migração n
 - **Disciplina:** Frontend, QA. **Depende de:** 1.1, 1.2, 1.3, 1.4, 1.5. **Risco:** sessão parecer válida quando servidor negou. **Saída:** usuário entra e sai pelo web.
 - [ ] Criar tela de aceite de convite e definição de senha.
 - [ ] Criar fluxo de ativação TOTP com QR e confirmação.
-- [ ] Criar login, entrada de código, recuperação e logout.
+- [ ] Criar login por username ou e-mail, entrada de código, recuperação e logout.
 - [ ] Tratar sessão expirada e erros sem expor se uma conta existe.
 - [ ] Testar navegação por teclado e viewport móvel.
 

@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: docker.io/bitnamilegacy/postgresql:17.6.0-debian-12-r4@sha256:926356130b77d5742d8ce605b258d35db9b62f2f8fd1601f9dbaef0c8a710a8d
+    restart: unless-stopped
+    environment:
+      POSTGRESQL_USERNAME: ${POSTGRESQL_USERNAME:?Copy .env.example to .env and set local credentials}
+      POSTGRESQL_PASSWORD: ${POSTGRESQL_PASSWORD:?Set POSTGRESQL_PASSWORD in .env}
+      POSTGRESQL_DATABASE: ${POSTGRESQL_DATABASE:?Set POSTGRESQL_DATABASE in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/bitnami/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRESQL_USERNAME}" -d "$${POSTGRESQL_DATABASE}"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  postgres-test:
+    profiles:
+      - integration
+    image: docker.io/bitnamilegacy/postgresql:17.6.0-debian-12-r4@sha256:926356130b77d5742d8ce605b258d35db9b62f2f8fd1601f9dbaef0c8a710a8d
+    environment:
+      POSTGRESQL_USERNAME: ${POSTGRES_TEST_USER:?Set POSTGRES_TEST_USER in .env}
+      POSTGRESQL_PASSWORD: ${POSTGRES_TEST_PASSWORD:?Set POSTGRES_TEST_PASSWORD in .env}
+      POSTGRESQL_DATABASE: ${POSTGRES_TEST_DATABASE:?Set POSTGRES_TEST_DATABASE in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_TEST_HOST_PORT:-55432}:5432"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRESQL_USERNAME}" -d "$${POSTGRESQL_DATABASE}"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  postgres_data:

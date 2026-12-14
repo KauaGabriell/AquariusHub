@@ -49,6 +49,7 @@ def main() -> None:
     environment = os.environ.copy()
     environment["TEST_DATABASE_URL"] = load_test_database_url()
     environment["DATABASE_URL"] = environment["TEST_DATABASE_URL"]
+    environment.setdefault("FRONTEND_URL", "http://localhost:5173")
 
     run([sys.executable, "-m", "alembic", "upgrade", "head"], environment)
     run(

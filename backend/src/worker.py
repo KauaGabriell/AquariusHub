@@ -169,3 +169,13 @@ async def renew_lease(db: AsyncSession, job_id: UUID, claim_token: UUID):
 
     await db.commit()
     return True
+
+
+async def heartbeat(job_id: UUID, claim_token: UUID):
+    while True:
+        await asyncio.sleep(30)
+        async with AsyncSessionLocal() as db:
+            renewed = await renew_lease(db, job_id, claim_token)
+
+            if not renewed:
+                return

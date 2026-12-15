@@ -1,5 +1,5 @@
 from typing import TYPE_CHECKING
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy import ForeignKey, String
@@ -16,7 +16,9 @@ if TYPE_CHECKING:
 class Workspace(Base):
     __tablename__ = "workspaces"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid4
+    )
     name: Mapped[str] = mapped_column(String(100), nullable=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     memberships: Mapped[list["WorkspaceMember"]] = relationship(
@@ -27,7 +29,9 @@ class Workspace(Base):
 class WorkspaceMember(Base):
     __tablename__ = "workspace_member"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid4
+    )
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"))
     role: Mapped[WorkspaceMemberRole] = mapped_column(

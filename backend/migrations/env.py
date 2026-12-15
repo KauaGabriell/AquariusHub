@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from src.core.config import settings
 from src.db.base import Base
+from src.modules.jobs.models import *
 from src.modules.users.models import *
 from src.modules.workspaces.models import *
 from src.modules.workspaces.models.workspace import *

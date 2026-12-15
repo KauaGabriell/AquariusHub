@@ -84,10 +84,10 @@ Uma task termina quando comportamento e permissão estão testados, migração n
 #### 0.5 — Configurar verificações automatizadas (5 SP)
 
 - **Disciplina:** Engenharia, QA. **Depende de:** 0.2, 0.3, 0.4. **Risco:** pipeline verde sem testar banco. **Saída:** checks repetíveis localmente e na integração contínua.
-- [ ] Configurar lint/formatação e teste do backend.
-- [ ] Configurar lint/build e teste do frontend.
-- [ ] Adicionar execução de migrações e testes de integração em banco efêmero.
-- [ ] Fazer pipeline falhar em erro de teste, build ou migração.
+- [x] Configurar lint/formatação e teste do backend.
+- [x] Configurar lint/build e teste do frontend.
+- [x] Adicionar execução de migrações e testes de integração em banco efêmero.
+- [x] Fazer pipeline falhar em erro de teste, build ou migração.
 
 #### 0.6 — Criar base de jobs persistentes (8 SP)
 

@@ -24,11 +24,11 @@ def test_run_with_heartbeat_completes_and_stops_heartbeat():
 
         handler = AsyncMock()
         with (
-            patch.object(worker, "heartbeat", heartbeat),
-            patch.object(worker, "identify_job_worker", handler),
+            patch.object(worker, "maintain_job_lease", heartbeat),
+            patch.object(worker, "dispatch_job", handler),
         ):
             job = make_job()
-            await worker.run_with_heartbeat({}, job)
+            await worker.execute_job_with_heartbeat({}, job)
 
         handler.assert_awaited_once_with({}, job)
         assert stopped.is_set()
@@ -43,11 +43,11 @@ def test_run_with_heartbeat_propagates_handler_failure():
 
         handler = AsyncMock(side_effect=ValueError("handler failed"))
         with (
-            patch.object(worker, "heartbeat", heartbeat),
-            patch.object(worker, "identify_job_worker", handler),
+            patch.object(worker, "maintain_job_lease", heartbeat),
+            patch.object(worker, "dispatch_job", handler),
             pytest.raises(ValueError, match="handler failed"),
         ):
-            await worker.run_with_heartbeat({}, make_job())
+            await worker.execute_job_with_heartbeat({}, make_job())
 
     asyncio.run(scenario())
 
@@ -72,11 +72,11 @@ def test_run_with_heartbeat_stops_handler_when_heartbeat_ends(heartbeat_error):
 
         expected = ValueError if heartbeat_error else worker.JobOwnershipLostError
         with (
-            patch.object(worker, "heartbeat", heartbeat),
-            patch.object(worker, "identify_job_worker", handler),
+            patch.object(worker, "maintain_job_lease", heartbeat),
+            patch.object(worker, "dispatch_job", handler),
             pytest.raises(expected),
         ):
-            await worker.run_with_heartbeat({}, make_job())
+            await worker.execute_job_with_heartbeat({}, make_job())
 
         assert handler_stopped.is_set()
 
@@ -87,7 +87,7 @@ def test_run_with_heartbeat_requires_claim_token():
     job = make_job()
     job.claim_token = None
     with pytest.raises(RuntimeError, match="claim_token"):
-        asyncio.run(worker.run_with_heartbeat({}, job))
+        asyncio.run(worker.execute_job_with_heartbeat({}, job))
 
 
 def test_worker_does_not_finish_job_after_ownership_loss():
@@ -106,18 +106,18 @@ def test_worker_does_not_finish_job_after_ownership_loss():
             patch.object(worker, "AsyncSessionLocal", return_value=SessionContext()),
             patch.object(
                 worker,
-                "run_with_heartbeat",
+                "execute_job_with_heartbeat",
                 AsyncMock(side_effect=worker.JobOwnershipLostError()),
             ),
-            patch.object(worker, "finish_job", finish),
+            patch.object(worker, "finalize_job", finish),
             patch.object(
                 worker,
-                "worker_find_job",
+                "claim_next_job",
                 AsyncMock(side_effect=[make_job(), asyncio.CancelledError()]),
             ),
         ):
             with pytest.raises(asyncio.CancelledError):
-                await worker.worker_run({})
+                await worker.run_worker({})
 
         finish.assert_not_awaited()
 

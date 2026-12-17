@@ -3,7 +3,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import CursorResult, and_, or_, select, update
+from sqlalchemy import CursorResult, and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import AsyncSessionLocal
@@ -18,12 +18,12 @@ class JobOwnershipLostError(Exception):
 logger = logging.getLogger(__name__)
 
 
-def clear_lease_and_token(job: Job):
+def clear_job_claim(job: Job):
     job.lease_expires_at = None
     job.claim_token = None
 
 
-async def worker_find_job(db: AsyncSession):
+async def claim_next_job(db: AsyncSession):
     now = datetime.now(UTC)
     expires_at = now + timedelta(minutes=2)
     expired = Job.lease_expires_at <= now
@@ -45,7 +45,7 @@ async def worker_find_job(db: AsyncSession):
 
     if job.attempts >= 3:
         job.state = StateJob.FAILED
-        clear_lease_and_token(job)
+        clear_job_claim(job)
         await db.commit()
         return
 
@@ -58,11 +58,11 @@ async def worker_find_job(db: AsyncSession):
     return job
 
 
-async def worker_run(handlers: dict):
+async def run_worker(handlers: dict):
     while True:
         try:
             async with AsyncSessionLocal() as db:
-                job = await worker_find_job(db)
+                job = await claim_next_job(db)
 
             if job is not None:
                 job_id, claim_token, attempts = job.id, job.claim_token, job.attempts
@@ -71,7 +71,7 @@ async def worker_run(handlers: dict):
 
                 scheduled_in = None
                 try:
-                    await run_with_heartbeat(handlers_list=handlers, job=job)
+                    await execute_job_with_heartbeat(handlers=handlers, job=job)
                 except JobOwnershipLostError:
                     logger.warning("Posse do job %s perdida", job.id)
                     continue
@@ -86,7 +86,7 @@ async def worker_run(handlers: dict):
                     state = StateJob.COMPLETED
 
                 async with AsyncSessionLocal() as db:
-                    if not await finish_job(
+                    if not await finalize_job(
                         db, job_id, claim_token, state, scheduled_in
                     ):
                         logger.warning("Worker perdeu a posse do job %s", job_id)
@@ -99,18 +99,16 @@ async def worker_run(handlers: dict):
         await asyncio.sleep(5)
 
 
-async def identify_job_worker(handlers_list: dict, job: Job):
-    job_handler_name = job.type
+async def dispatch_job(handlers: dict, job: Job):
+    handler = handlers.get(job.type)
 
-    job_exist = handlers_list.get(job_handler_name)
-
-    if job_exist is None:
+    if handler is None:
         raise ValueError("Handler não encontrado")
 
-    await job_exist(job)
+    await handler(job)
 
 
-async def finish_job(
+async def finalize_job(
     db: AsyncSession,
     job_id: UUID,
     claim_token: UUID,
@@ -132,6 +130,7 @@ async def finish_job(
                 Job.id == job_id,
                 Job.claim_token == claim_token,
                 Job.state == StateJob.PROCESSING,
+                Job.lease_expires_at > func.clock_timestamp(),
             )
         )
         .values(**values)
@@ -150,7 +149,7 @@ async def finish_job(
     return True
 
 
-async def renew_lease(db: AsyncSession, job_id: UUID, claim_token: UUID):
+async def renew_job_lease(db: AsyncSession, job_id: UUID, claim_token: UUID):
     now = datetime.now(UTC)
     new_lease = now + timedelta(minutes=2)
 
@@ -179,42 +178,39 @@ async def renew_lease(db: AsyncSession, job_id: UUID, claim_token: UUID):
     return True
 
 
-async def heartbeat(job_id: UUID, claim_token: UUID):
+async def maintain_job_lease(job_id: UUID, claim_token: UUID):
     while True:
         await asyncio.sleep(30)
         async with AsyncSessionLocal() as db:
-            renewed = await renew_lease(db, job_id, claim_token)
+            renewed = await renew_job_lease(db, job_id, claim_token)
 
             if not renewed:
                 return
 
 
-async def run_with_heartbeat(handlers_list: dict, job: Job):
+async def execute_job_with_heartbeat(handlers: dict, job: Job):
     claim_token = job.claim_token
 
     if claim_token is None:
         raise RuntimeError("Job reivindicado sem claim_token")
 
-    # VERIFIFY WHICH TASK FIRST COMPLETE
-
-    task_heartbeat = asyncio.create_task(
-        heartbeat(job_id=job.id, claim_token=claim_token)
+    heartbeat_task = asyncio.create_task(
+        maintain_job_lease(job_id=job.id, claim_token=claim_token)
     )
-    task_identify = asyncio.create_task(identify_job_worker(handlers_list, job))
+    job_task = asyncio.create_task(dispatch_job(handlers, job))
     try:
-        done, pending = await asyncio.wait(
-            [task_heartbeat, task_identify], return_when=asyncio.FIRST_COMPLETED
+        done, _ = await asyncio.wait(
+            [heartbeat_task, job_task], return_when=asyncio.FIRST_COMPLETED
         )
 
-        if task_heartbeat in done:
-            task_heartbeat.result()
-            task_identify.cancel()
+        if heartbeat_task in done:
+            heartbeat_task.result()
             raise JobOwnershipLostError("Posse Perdida")
 
-        if task_identify in done:
-            task_identify.result()
+        if job_task in done:
+            job_task.result()
 
     finally:
-        task_heartbeat.cancel()
-        task_identify.cancel()
-        await asyncio.gather(task_heartbeat, task_identify, return_exceptions=True)
+        heartbeat_task.cancel()
+        job_task.cancel()
+        await asyncio.gather(heartbeat_task, job_task, return_exceptions=True)

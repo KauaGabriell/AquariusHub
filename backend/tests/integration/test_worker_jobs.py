@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from src.modules.jobs.domain.enums import StateJob
 from src.modules.jobs.models import Job
 from src.modules.jobs.services.job_service import get_pending_and_failed_jobs
-from src.worker import finish_job, worker_find_job
+from src.worker import claim_next_job, finalize_job
 
 
 @asynccontextmanager
@@ -63,7 +63,7 @@ def test_only_one_worker_claims_a_due_job():
         async with isolated_job() as (sessions, job_id):
             async def claim():
                 async with sessions() as db:
-                    return await worker_find_job(db)
+                    return await claim_next_job(db)
 
             claims = await asyncio.gather(claim(), claim())
             claimed = [job for job in claims if job is not None]
@@ -79,7 +79,7 @@ def test_expired_lease_is_recovered_and_old_owner_cannot_finish():
     async def scenario():
         async with isolated_job() as (sessions, job_id):
             async with sessions() as db:
-                first = await worker_find_job(db)
+                first = await claim_next_job(db)
                 assert first is not None
                 old_token = first.claim_token
                 assert old_token is not None
@@ -91,15 +91,40 @@ def test_expired_lease_is_recovered_and_old_owner_cannot_finish():
                 await db.commit()
 
             async with sessions() as db:
-                recovered = await worker_find_job(db)
+                recovered = await claim_next_job(db)
                 assert recovered is not None
                 new_token = recovered.claim_token
                 assert new_token is not None and new_token != old_token
                 assert recovered.attempts == 2
 
             async with sessions() as db:
-                assert not await finish_job(db, job_id, old_token, StateJob.COMPLETED)
-                assert await finish_job(db, job_id, new_token, StateJob.COMPLETED)
+                assert not await finalize_job(db, job_id, old_token, StateJob.COMPLETED)
+                assert await finalize_job(db, job_id, new_token, StateJob.COMPLETED)
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("state", [StateJob.COMPLETED, StateJob.PENDING, StateJob.FAILED])
+def test_expired_lease_cannot_finalize_even_with_matching_token(state):
+    async def scenario():
+        async with isolated_job() as (sessions, job_id):
+            async with sessions() as db:
+                job = await claim_next_job(db)
+                assert job is not None and job.claim_token is not None
+                token = job.claim_token
+                await db.execute(
+                    update(Job)
+                    .where(Job.id == job_id)
+                    .values(lease_expires_at=datetime.now(UTC) - timedelta(minutes=1))
+                )
+                await db.commit()
+
+            async with sessions() as db:
+                assert not await finalize_job(db, job_id, token, state)
+                job = await db.get(Job, job_id)
+                assert job is not None
+                assert job.state == StateJob.PROCESSING
+                assert job.claim_token == token
 
     asyncio.run(scenario())
 
@@ -121,7 +146,7 @@ def test_expired_job_fails_after_max_attempts():
                 await db.commit()
 
             async with sessions() as db:
-                assert await worker_find_job(db) is None
+                assert await claim_next_job(db) is None
                 job = await db.get(Job, job_id)
                 assert job is not None
                 assert job.state == StateJob.FAILED
@@ -136,22 +161,22 @@ def test_retry_waits_until_scheduled_time():
     async def scenario():
         async with isolated_job() as (sessions, job_id):
             async with sessions() as db:
-                job = await worker_find_job(db)
+                job = await claim_next_job(db)
                 assert job is not None and job.claim_token is not None
                 retry_at = datetime.now(UTC) + timedelta(minutes=5)
-                assert await finish_job(
+                assert await finalize_job(
                     db, job_id, job.claim_token, StateJob.PENDING, retry_at
                 )
 
             async with sessions() as db:
-                assert await worker_find_job(db) is None
+                assert await claim_next_job(db) is None
                 await db.execute(
                     update(Job)
                     .where(Job.id == job_id)
                     .values(scheduled_in=datetime.now(UTC) - timedelta(seconds=1))
                 )
                 await db.commit()
-                retried = await worker_find_job(db)
+                retried = await claim_next_job(db)
                 assert retried is not None
                 assert retried.attempts == 2
                 assert retried.state == StateJob.PROCESSING

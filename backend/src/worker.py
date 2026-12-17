@@ -10,6 +10,11 @@ from src.db.session import AsyncSessionLocal
 from src.modules.jobs.domain.enums import StateJob
 from src.modules.jobs.models import Job
 
+
+class JobOwnershipLostError(Exception):
+    pass
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -66,7 +71,10 @@ async def worker_run(handlers: dict):
 
                 scheduled_in = None
                 try:
-                    await identify_job_worker(handlers, job)
+                    await run_with_heartbeat(handlers_list=handlers, job=job)
+                except JobOwnershipLostError:
+                    logger.warning("Posse do job %s perdida", job.id)
+                    continue
                 except Exception:
                     logger.exception("Falha ao executar o job %s", job_id)
                     if attempts < 3:
@@ -179,3 +187,34 @@ async def heartbeat(job_id: UUID, claim_token: UUID):
 
             if not renewed:
                 return
+
+
+async def run_with_heartbeat(handlers_list: dict, job: Job):
+    claim_token = job.claim_token
+
+    if claim_token is None:
+        raise RuntimeError("Job reivindicado sem claim_token")
+
+    # VERIFIFY WHICH TASK FIRST COMPLETE
+
+    task_heartbeat = asyncio.create_task(
+        heartbeat(job_id=job.id, claim_token=claim_token)
+    )
+    task_identify = asyncio.create_task(identify_job_worker(handlers_list, job))
+    try:
+        done, pending = await asyncio.wait(
+            [task_heartbeat, task_identify], return_when=asyncio.FIRST_COMPLETED
+        )
+
+        if task_heartbeat in done:
+            task_heartbeat.result()
+            task_identify.cancel()
+            raise JobOwnershipLostError("Posse Perdida")
+
+        if task_identify in done:
+            task_identify.result()
+
+    finally:
+        task_heartbeat.cancel()
+        task_identify.cancel()
+        await asyncio.gather(task_heartbeat, task_identify, return_exceptions=True)

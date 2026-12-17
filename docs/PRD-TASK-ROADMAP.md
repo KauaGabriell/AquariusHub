@@ -92,12 +92,12 @@ Uma task termina quando comportamento e permissão estão testados, migração n
 #### 0.6 — Criar base de jobs persistentes (8 SP)
 
 - **Disciplina:** Engenharia, DevOps. **Depende de:** 0.4. **Risco:** aviso perdido ou duplicado após reinício. **Saída:** worker recupera trabalho pendente e expõe estado.
-- [ ] Modelar job, instante devido, chave lógica, estado e tentativas em migração.
-- [ ] Criar registro transacional da intenção de trabalho junto da mutação de domínio.
-- [ ] Criar worker que reivindica jobs devidos sem dois consumidores executarem o mesmo job simultaneamente.
-- [ ] Definir lease/recuperação de job interrompido e retry limitado.
-- [ ] Testar reinício entre criação, reivindicação e conclusão do job.
-- [ ] Expor métricas/consulta operacional de jobs atrasados e falhos.
+- [x] Modelar job, instante devido, chave lógica, estado e tentativas em migração.
+- [x] Criar registro transacional da intenção de trabalho junto da mutação de domínio.
+- [x] Criar worker que reivindica jobs devidos sem dois consumidores executarem o mesmo job simultaneamente.
+- [x] Definir lease/recuperação de job interrompido e retry limitado.
+- [x] Testar reinício entre criação, reivindicação e conclusão do job.
+- [x] Expor métricas/consulta operacional de jobs atrasados e falhos.
 
 ### Fase 1 — Acesso, workspaces e auditoria
 

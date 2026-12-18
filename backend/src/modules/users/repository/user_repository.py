@@ -1,19 +1,14 @@
 from typing import Annotated
 
 from fastapi import Depends
-from pydantic import BaseModel, EmailStr
+from pydantic import EmailStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.dependencies import get_db
 from src.modules.users.helpers import hash_password
 from src.modules.users.models.user import User
-
-
-class GeneralAdminData(BaseModel):
-    email: EmailStr
-    password: str
-    username: str
+from src.modules.users.schemas.user import GeneralAdminData
 
 
 class GeneralAdminAlreadyExistsError(Exception):
@@ -49,3 +44,15 @@ async def bootstrap_general_admin(
     db.add(admin)
     await db.flush()
     return admin
+
+
+async def find_user_by_email(db: AsyncSession, user_email: EmailStr):
+    result = await db.execute(select(User).where(User.email == user_email))
+
+    user = result.scalar()
+
+    if not user:
+        raise ValueError("Usuário não encontrado")
+
+    await db.flush()
+    return user

@@ -7,6 +7,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPExceptions
 
 from src.core.config import settings
 from src.db.model_registry import configure_models
+from src.modules.users.routes.user_routes import router as user_routes
 
 configure_models()
 
@@ -20,6 +21,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+app.include_router(user_routes, prefix="/users")
 
 
 class HealthResponse(BaseModel):

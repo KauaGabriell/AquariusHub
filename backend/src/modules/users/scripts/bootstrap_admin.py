@@ -4,8 +4,8 @@ from getpass import getpass
 from src.db.model_registry import configure_models
 from src.modules.users.repository.user_repository import (
     GeneralAdminAlreadyExistsError,
-    GeneralAdminData,
 )
+from src.modules.users.schemas.user import GeneralAdminData
 from src.modules.users.services.user_service import bootstrap_general_admin_service
 
 username = input("Username: ")

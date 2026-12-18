@@ -1,4 +1,6 @@
-from sqlalchemy import inspect
+from typing import cast
+
+from sqlalchemy import Table, inspect
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateIndex
 
@@ -21,7 +23,9 @@ def test_configure_models_resolves_user_and_workspace_relationships():
 
 def test_general_admin_index_is_unique_and_partial():
     index = next(
-        i for i in User.__table__.indexes if i.name == "uq_single_general_admin"
+        i
+        for i in cast(Table, User.__table__).indexes
+        if i.name == "uq_single_general_admin"
     )
     sql = str(CreateIndex(index).compile(dialect=postgresql.dialect()))
 

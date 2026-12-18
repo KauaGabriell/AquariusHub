@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from fastapi import HTTPException
@@ -24,7 +24,7 @@ async def bootstrap_general_admin_service(
 
 
 async def login_service(data: LoginData) -> LoginResponse:
-    expires_at = datetime.now() + timedelta(minutes=15)
+    expires_at = datetime.now(UTC) + timedelta(minutes=15)
     async with AsyncSessionLocal() as db:
         user = await find_user_by_email(db, user_email=data.email)
 
@@ -39,7 +39,7 @@ async def login_service(data: LoginData) -> LoginResponse:
         raise HTTPException(status_code=403, detail="Credenciais Inválidas")
 
     payload = {
-        "user_id": str(user.id),
+        "sub": str(user.id),
         "role_admin": user.general_admin,
         "exp": expires_at,
     }

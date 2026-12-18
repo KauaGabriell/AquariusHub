@@ -56,3 +56,10 @@ async def find_user_by_email(db: AsyncSession, user_email: EmailStr):
 
     await db.flush()
     return user
+
+
+async def find_user_by_id(db: AsyncSession, user_id: str):
+    result = await db.execute(select(User).where(User.id == user_id))
+
+    user = result.scalars().all()
+    return user

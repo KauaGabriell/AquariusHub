@@ -149,6 +149,7 @@ Prioridade **Must** significa requisito do MVP; **Future** significa fase poster
 
 ### Integrações
 
+- **E-mail transacional — Resend:** enviar links de convite ao destinatário pela API. O plano Free inclui 3.000 e-mails por mês, com limite de 100 por dia. A escolha atende ao volume previsto do MVP e oferece SDK Python. O envio em produção exige domínio próprio verificado via DNS. Guardar a chave da API em variável de ambiente e evitar tokens de convite nos logs. Falhas de envio devem ser registradas sem expor o link. [Preços](https://resend.com/pricing) e [domínios verificados](https://resend.com/docs/dashboard/domains/introduction).
 - **Google Agenda:** cada usuário concede autorização à própria conta; pedir apenas permissões necessárias. O sistema cria cópias dos compromissos por destinatário e registra o vínculo com os eventos externos. O sistema é a fonte de verdade. Desconexão ou revogação externa pode impedir remoção de cópias já criadas; a UI deve mostrar pendência e orientar reconexão. Escopos e fluxo OAuth devem seguir a [documentação oficial do Google](https://developers.google.com/workspace/calendar/api/auth).
 - **Telegram:** cada usuário vincula seu chat ao sistema; o bot envia avisos destinados a essa pessoa. Identidade do chat e autorização de vínculo devem ser verificadas antes de ativar envio. Texto do aviso deve evitar exposição desnecessária de dados pessoais.
 - **Hospedagem:** VPS existente com HTTPS e processo de backup/restauração. Provedor, método de deploy e monitoramento: `TBD`.

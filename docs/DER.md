@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Status | Proposta para discussão; não é esquema físico nem migração Alembic |
-| Atualização | 14/12/2026 |
+| Atualização | 18/12/2026 |
 | Fontes | [PRD.md](PRD.md), [ARQUITETURA.md](ARQUITETURA.md) e [PRD-TASK-ROADMAP.md](PRD-TASK-ROADMAP.md) |
 | Banco previsto | PostgreSQL |
 
@@ -73,9 +73,13 @@ erDiagram
         uuid workspace_id FK
         uuid emitido_por_id FK
         uuid aceito_por_id FK
+        string email
         string token_hash UK
         string papel
+        datetime criado_em
         datetime expira_em
+        datetime usado_em
+        datetime revogado_em
     }
     CONVITE_SECAO {
         uuid convite_id PK, FK
@@ -102,7 +106,7 @@ erDiagram
     }
 ```
 
-**Leitura:** `MEMBRO_WORKSPACE` representa usuário em um workspace e carrega `gerente` ou `leitor`. `ACESSO_SECAO` determina quais módulos ele pode ver; o papel determina se pode editar. O `admin_geral` tem acesso a todos os workspaces por regra de autorização, mesmo que uma participação não exista. Ao agir como participante de hábito, deve existir vínculo de membro para manter histórico claro. Convite carrega papel e seções iniciais; após aceite, cria ou atualiza participação conforme regra de produto. `AUDITORIA.recurso_tipo/recurso_id` é referência lógica a diferentes entidades, não FK única possível.
+**Leitura:** `MEMBRO_WORKSPACE` representa usuário em um workspace e carrega `gerente` ou `leitor`. `ACESSO_SECAO` determina quais módulos ele pode ver; o papel determina se pode editar. O `admin_geral` tem acesso a todos os workspaces por regra de autorização, mesmo que uma participação não exista. Ao agir como participante de hábito, deve existir vínculo de membro para manter histórico claro. Convite carrega o e-mail do destinatário, o papel e as seções iniciais; o destinatário pode ainda não ter conta. `aceito_por_id`, `usado_em` e `revogado_em` são opcionais. No aceite, o sistema registra o usuário e o instante de uso e cria ou atualiza a participação. Um novo convite para o mesmo e-mail e workspace invalida o anterior, conforme o PRD. `AUDITORIA.recurso_tipo/recurso_id` é referência lógica a diferentes entidades, não FK única possível.
 
 ## 2. Tarefas, lembretes, compromissos e hábitos — MVP
 

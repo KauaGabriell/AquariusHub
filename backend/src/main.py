@@ -5,7 +5,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPExceptions
 
-from core.config import settings
+from src.core.config import settings
+from src.db.model_registry import configure_models
+
+configure_models()
 
 app = FastAPI()
 

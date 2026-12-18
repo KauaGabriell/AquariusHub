@@ -13,8 +13,8 @@ from src.db.model_registry import configure_models
 from src.modules.users.models.user import User
 from src.modules.users.repository.user_repository import (
     GeneralAdminAlreadyExistsError,
-    GeneralAdminData,
 )
+from src.modules.users.schemas.user import GeneralAdminData
 from src.modules.users.services import user_service
 
 

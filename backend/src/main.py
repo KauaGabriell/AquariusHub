@@ -7,7 +7,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPExceptions
 
 from src.core.config import settings
 from src.db.model_registry import configure_models
+from src.modules.invites.routes.invite_routes import router as invite_routes
 from src.modules.users.routes.user_routes import router as user_routes
+from src.modules.workspaces.routes.workspace_routes import router as workspace_routes
 
 configure_models()
 
@@ -23,6 +25,8 @@ app.add_middleware(
 )
 
 app.include_router(user_routes, prefix="/users")
+app.include_router(workspace_routes, prefix="/workspaces")
+app.include_router(invite_routes, prefix="/invites")
 
 
 class HealthResponse(BaseModel):

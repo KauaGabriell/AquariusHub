@@ -1,5 +1,6 @@
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
@@ -9,7 +10,9 @@ from src import worker
 
 
 def make_job():
-    return SimpleNamespace(id=uuid4(), claim_token=uuid4(), attempts=1)
+    return cast(
+        worker.Job, SimpleNamespace(id=uuid4(), claim_token=uuid4(), attempts=1)
+    )
 
 
 def test_run_with_heartbeat_completes_and_stops_heartbeat():
@@ -115,9 +118,9 @@ def test_worker_does_not_finish_job_after_ownership_loss():
                 "claim_next_job",
                 AsyncMock(side_effect=[make_job(), asyncio.CancelledError()]),
             ),
+            pytest.raises(asyncio.CancelledError),
         ):
-            with pytest.raises(asyncio.CancelledError):
-                await worker.run_worker({})
+            await worker.run_worker({})
 
         finish.assert_not_awaited()
 

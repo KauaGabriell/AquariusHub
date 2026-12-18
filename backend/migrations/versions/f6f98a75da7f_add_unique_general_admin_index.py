@@ -5,17 +5,17 @@ Revises: ddc96e21815f
 Create Date: 2026-12-18 01:28:57.637091
 
 """
-from typing import Sequence, Union
 
-from alembic import op
+from collections.abc import Sequence
+
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = 'f6f98a75da7f'
-down_revision: Union[str, Sequence[str], None] = 'ddc96e21815f'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "f6f98a75da7f"
+down_revision: str | Sequence[str] | None = "ddc96e21815f"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

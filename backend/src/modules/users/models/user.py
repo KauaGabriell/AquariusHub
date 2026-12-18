@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
-from sqlalchemy import String, Text
+from sqlalchemy import Index, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -30,3 +30,11 @@ class User(Base):
     general_admin: Mapped[bool] = mapped_column(nullable=False, default=False)
 
     memberships: Mapped[list["WorkspaceMember"]] = relationship(back_populates="user")
+    __table_args__ = (
+        Index(
+            "uq_single_general_admin",
+            "general_admin",
+            unique=True,
+            postgresql_where=text("general_admin IS TRUE"),
+        ),
+    )

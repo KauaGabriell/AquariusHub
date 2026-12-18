@@ -61,6 +61,7 @@ async def isolated_job():
 def test_only_one_worker_claims_a_due_job():
     async def scenario():
         async with isolated_job() as (sessions, job_id):
+
             async def claim():
                 async with sessions() as db:
                     return await claim_next_job(db)
@@ -104,7 +105,9 @@ def test_expired_lease_is_recovered_and_old_owner_cannot_finish():
     asyncio.run(scenario())
 
 
-@pytest.mark.parametrize("state", [StateJob.COMPLETED, StateJob.PENDING, StateJob.FAILED])
+@pytest.mark.parametrize(
+    "state", [StateJob.COMPLETED, StateJob.PENDING, StateJob.FAILED]
+)
 def test_expired_lease_cannot_finalize_even_with_matching_token(state):
     async def scenario():
         async with isolated_job() as (sessions, job_id):

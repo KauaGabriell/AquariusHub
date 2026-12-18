@@ -8,10 +8,9 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from src.core.config import settings
 from src.db.base import Base
-from src.modules.jobs.models import *
-from src.modules.users.models import *
-from src.modules.workspaces.models import *
-from src.modules.workspaces.models.workspace import *
+from src.db.model_registry import configure_models
+
+configure_models()
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

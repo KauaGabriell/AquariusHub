@@ -1,0 +1,1 @@
+"""AquariusHub backend package."""

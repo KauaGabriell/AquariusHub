@@ -7,6 +7,9 @@ from pydantic import ValidationError
 from src.core.config import Settings
 
 DATABASE_URL = "postgresql+asyncpg://test_user:test_password@localhost/test_db"
+OTHER_SETTINGS = (
+    "JWT_SECRET=test-secret\nRESEND_KEY=test-key\nFROM_EMAIL=test@example.com\n"
+)
 
 
 def test_frontend_url_is_loaded_from_env_file(
@@ -16,7 +19,7 @@ def test_frontend_url_is_loaded_from_env_file(
     monkeypatch.delenv("DATABASE_URL", raising=False)
     env_file = tmp_path / ".env"
     env_file.write_text(
-        f"FRONTEND_URL=http://localhost:5173\nDATABASE_URL={DATABASE_URL}\n",
+        f"FRONTEND_URL=http://localhost:5173\nDATABASE_URL={DATABASE_URL}\n{OTHER_SETTINGS}",
         encoding="utf-8",
     )
 
@@ -31,7 +34,7 @@ def test_database_url_is_loaded_from_env_file(
     monkeypatch.delenv("DATABASE_URL", raising=False)
     env_file = tmp_path / ".env"
     env_file.write_text(
-        f"FRONTEND_URL=http://localhost:5173\nDATABASE_URL={DATABASE_URL}\n",
+        f"FRONTEND_URL=http://localhost:5173\nDATABASE_URL={DATABASE_URL}\n{OTHER_SETTINGS}",
         encoding="utf-8",
     )
 

@@ -183,6 +183,7 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "pyjwt" },
     { name = "pytest" },
+    { name = "resend" },
     { name = "sqlalchemy" },
 ]
 
@@ -202,6 +203,7 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyjwt", specifier = ">=2.15.1" },
     { name = "pytest", specifier = ">=9.2.0" },
+    { name = "resend", specifier = ">=2.60.0" },
     { name = "sqlalchemy", specifier = ">=2.1.9" },
 ]
 
@@ -1417,6 +1419,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ac/c3/e2a2b89f2d3e2179abd6d00ebd70bff6273f37fb3e0cc209f48b39d00cbf/requests-2.34.2.tar.gz", hash = "sha256:f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed", size = 142856, upload-time = "2026-05-14T19:25:27.735Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl", hash = "sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0", size = 73075, upload-time = "2026-05-14T19:25:26.443Z" },
+]
+
+[[package]]
+name = "resend"
+version = "2.60.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d0/36/0d2d111d7c714af5ef81c61985b9583971ca57e2060607fea7fdff87ac9a/resend-2.60.0.tar.gz", hash = "sha256:0e266ac96ddf8d3b496f334a7a828d6bd2230dd940edbf4eb372b462ade0e393", size = 90879, upload-time = "2026-12-18T22:05:07.953Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d4/0b/f679c1ea91125a75841234a555854fc9efefa5886bceb223394e3b51ddbf/resend-2.60.0-py3-none-any.whl", hash = "sha256:15ff56c40c71d317164bbf0d8803b1d37c7c69c75878ee610249be83942dfbe7", size = 131823, upload-time = "2026-12-18T22:05:06.507Z" },
 ]
 
 [[package]]

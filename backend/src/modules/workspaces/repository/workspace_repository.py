@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends
 from sqlalchemy import select
@@ -29,4 +30,12 @@ async def find_workspace_by_name(
 ):
     result = await db.execute(select(Workspace).where(Workspace.name == name))
     workspace = result.scalars().all()
+    return workspace
+
+
+async def find_workspace_by_id(
+    workspace_id: UUID, db: Annotated[AsyncSession, Depends(get_db)]
+):
+    result = await db.execute(select(Workspace).where(Workspace.id == workspace_id))
+    workspace = result.scalars().one_or_none()
     return workspace

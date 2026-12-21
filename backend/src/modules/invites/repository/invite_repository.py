@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.dependencies import get_db
@@ -40,3 +41,17 @@ async def emiting_invite(
     db.add(invite)
     await db.flush()
     return {"invite": invite, "token": token}
+
+
+async def find_invite_by_token_hash(
+    token_hash: str,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    *,
+    for_update: bool = False,
+):
+    query = select(Invite).where(Invite.token_hash == token_hash)
+    if for_update:
+        query = query.with_for_update()
+    result = await db.execute(query)
+    invite = result.scalar_one_or_none()
+    return invite

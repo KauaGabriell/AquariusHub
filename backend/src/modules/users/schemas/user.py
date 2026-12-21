@@ -15,3 +15,9 @@ class UserPublic(BaseModel):
     id: UUID
     email: EmailStr
     username: str
+
+
+class CreateUserData(BaseModel):
+    username: str
+    email: EmailStr
+    password: str

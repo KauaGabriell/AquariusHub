@@ -46,7 +46,7 @@ async def issue_invite(
                 detail="Operação permitida apenas para Admin",
             )
 
-        workspace = await find_workspace_by_id(data.workspace_id, db)
+        workspace = await find_workspace_by_id(data.workspace_id, db, for_update=True)
         if not workspace:
             raise HTTPException(status_code=404, detail="Workspace não encontrado")
 

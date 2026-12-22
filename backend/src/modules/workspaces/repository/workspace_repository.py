@@ -35,9 +35,15 @@ async def find_workspace_by_name(
 
 
 async def find_workspace_by_id(
-    workspace_id: UUID, db: Annotated[AsyncSession, Depends(get_db)]
+    workspace_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    *,
+    for_update: bool = False,
 ):
-    result = await db.execute(select(Workspace).where(Workspace.id == workspace_id))
+    query = select(Workspace).where(Workspace.id == workspace_id)
+    if for_update:
+        query = query.with_for_update()
+    result = await db.execute(query)
     workspace = result.scalars().one_or_none()
     return workspace
 

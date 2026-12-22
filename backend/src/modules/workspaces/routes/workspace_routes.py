@@ -22,4 +22,4 @@ router = APIRouter(tags=["Workspaces"])
 async def create_workspace(
     data: WorskpaceData, current_user: Annotated[User, Depends(get_current_user)]
 ):
-    return await create_workspace_service(data, current_user)
+    return create_workspace_service(data, current_user)

@@ -104,12 +104,12 @@ Uma task termina quando comportamento e permissão estão testados, migração n
 #### 1.1 — Criar contas por convite no backend (8 SP)
 
 - **Disciplina:** Engenharia, QA. **Depende de:** 0.4. **Risco:** cadastro não autorizado. **Saída:** conta criada apenas com convite válido.
-- [ ] Modelar usuário com username e e-mail únicos, além de convite com expiração, uso único e emissor admin.
-- [ ] Criar fluxo de bootstrap seguro do único administrador geral.
-- [ ] Criar operação para admin emitir e revogar convite.
-- [ ] Criar aceite de convite com senha protegida e validação de username e e-mail duplicados.
-- [ ] Bloquear cadastro público e reutilização de convite.
-- [ ] Cobrir convite inválido, expirado, revogado e duplicado em teste de integração.
+- [x] Modelar usuário com username e e-mail únicos, além de convite com expiração, uso único e emissor admin.
+- [x] Criar fluxo de bootstrap seguro do único administrador geral.
+- [x] Criar operação para admin emitir e revogar convite.
+- [x] Criar aceite de convite com senha protegida e validação de username e e-mail duplicados.
+- [x] Bloquear cadastro público e reutilização de convite.
+- [x] Cobrir convite inválido, expirado, revogado e duplicado em teste de integração.
 
 #### 1.2 — Implementar TOTP, recuperação e sessão no backend (8 SP)
 

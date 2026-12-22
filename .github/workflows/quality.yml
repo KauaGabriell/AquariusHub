@@ -14,6 +14,11 @@ jobs:
     name: Backend, frontend, and database integration
     runs-on: ubuntu-latest
     env:
+      FRONTEND_URL: http://localhost:5173
+      JWT_SECRET: test-only-jwt-secret-01234567890123456789
+      RESEND_KEY: test-resend-key
+      FROM_EMAIL: test@example.com
+      RESEND_INVITE_TEMPLATE_ID: test-template-id
       POSTGRESQL_USERNAME: aquariushub_ci
       POSTGRESQL_PASSWORD: ci_only_password
       POSTGRESQL_DATABASE: aquariushub_ci

@@ -14,6 +14,7 @@ from src.modules.invites.repository.invite_repository import (
 from src.modules.invites.schemas.invite_schemas import (
     InviteAcceptData,
     InviteAcceptDataResponse,
+    InviteAcceptExistingData,
     InviteCreateData,
     InviteCreateResponse,
 )
@@ -26,7 +27,10 @@ from src.modules.users.repository.user_repository import (
 )
 from src.modules.users.schemas.user import CreateUserData
 from src.modules.workspaces.models.workspace import WorkspaceMember
-from src.modules.workspaces.repository.workspace_repository import find_workspace_by_id
+from src.modules.workspaces.repository.workspace_repository import (
+    find_workspace_by_id,
+    find_workspace_member,
+)
 
 
 async def emiting_invite_service(
@@ -119,6 +123,54 @@ async def accept_invite_and_create_account(data: InviteAcceptData):
         )
         db.add(membership)
         invite.accepted_by_id = user.id
+        invite.used_at = now
+
+        await db.commit()
+        return InviteAcceptDataResponse(
+            id=invite.id,
+            email=invite.email,
+            issued_by=invite.issued_by_id,
+            accepted_by_id=invite.accepted_by_id,
+            workspace_id=invite.workspace_id,
+            revoked_at=invite.revoked_at,
+            used_at=invite.used_at,
+            created_at=invite.created_at,
+            expires_at=invite.expires_at,
+        )
+
+
+async def accept_invite_for_existing_user(
+    data: InviteAcceptExistingData,
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    async with AsyncSessionLocal() as db:
+        invite = await validate_invite_token(token=data.token, db=db, for_update=True)
+        now = datetime.now(UTC)
+
+        if current_user.email != invite.email:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Não autorizado. Faça login para continuar",
+            )
+
+        membership = await find_workspace_member(
+            user_id=current_user.id, workspace_id=invite.workspace_id, db=db
+        )
+
+        if membership is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Esse usuário já pertence a esse workspace",
+            )
+
+        membership = WorkspaceMember(
+            user_id=current_user.id,
+            workspace_id=invite.workspace_id,
+            role=invite.role,
+            active=True,
+        )
+        db.add(membership)
+        invite.accepted_by_id = current_user.id
         invite.used_at = now
 
         await db.commit()

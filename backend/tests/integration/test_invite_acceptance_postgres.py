@@ -14,7 +14,10 @@ from src.db.model_registry import configure_models
 from src.modules.identity.domain.enums import WorkspaceMemberRole
 from src.modules.invites.helpers.token import generate_token
 from src.modules.invites.models.invite_model import Invite
-from src.modules.invites.schemas.invite_schemas import InviteAcceptData
+from src.modules.invites.schemas.invite_schemas import (
+    InviteAcceptData,
+    InviteAcceptExistingData,
+)
 from src.modules.invites.services import invite_service
 from src.modules.users.models.user import User
 from src.modules.workspaces.models.workspace import Workspace, WorkspaceMember
@@ -154,5 +157,72 @@ def test_rejected_invite_leaves_no_membership(monkeypatch, state, status_code):
                 )
                 stored = await db.get(Invite, invite.id)
                 assert stored is not None and stored.accepted_by_id is None
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    "membership_state", ["none", "same_workspace", "other_workspace"]
+)
+def test_existing_user_acceptance_checks_target_workspace(
+    monkeypatch, membership_state
+):
+    async def scenario():
+        async with isolated_invite(monkeypatch, "valid") as (sessions, invite, data):
+            async with sessions.begin() as db:
+                user = User(
+                    username=data.username,
+                    email=invite.email,
+                    password_hash="test-only",
+                )
+                db.add(user)
+                await db.flush()
+                if membership_state != "none":
+                    workspace_id = invite.workspace_id
+                    if membership_state == "other_workspace":
+                        workspace = Workspace(
+                            name="Other workspace", user_id=invite.issued_by_id
+                        )
+                        db.add(workspace)
+                        await db.flush()
+                        workspace_id = workspace.id
+                    db.add(
+                        WorkspaceMember(
+                            user_id=user.id,
+                            workspace_id=workspace_id,
+                            role=WorkspaceMemberRole.READER,
+                            active=True,
+                        )
+                    )
+
+            request = InviteAcceptExistingData(token=data.token)
+            if membership_state == "same_workspace":
+                with pytest.raises(HTTPException) as error:
+                    await invite_service.accept_invite_for_existing_user(request, user)
+                assert error.value.status_code == 409
+            else:
+                response = await invite_service.accept_invite_for_existing_user(
+                    request, user
+                )
+                assert response.accepted_by_id == user.id
+
+            async with sessions() as db:
+                members = (
+                    await db.scalars(
+                        select(WorkspaceMember).where(
+                            WorkspaceMember.user_id == user.id,
+                            WorkspaceMember.workspace_id == invite.workspace_id,
+                        )
+                    )
+                ).all()
+                stored = await db.get(Invite, invite.id)
+                assert len(members) == 1
+                assert stored is not None
+                if membership_state == "same_workspace":
+                    assert stored.used_at is None
+                    assert stored.accepted_by_id is None
+                else:
+                    assert stored.used_at is not None
+                    assert stored.accepted_by_id == user.id
 
     asyncio.run(scenario())

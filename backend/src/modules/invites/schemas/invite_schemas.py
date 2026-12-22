@@ -5,11 +5,26 @@ from pydantic import BaseModel, ConfigDict, EmailStr
 
 from src.modules.identity.domain.enums import WorkspaceMemberRole
 
+# DATAS
+
 
 class InviteCreateData(BaseModel):
     email: EmailStr
     workspace_id: UUID
     role: WorkspaceMemberRole
+
+
+class InviteAcceptData(BaseModel):
+    token: str
+    username: str
+    password: str
+
+
+class InviteAcceptExistingData(BaseModel):
+    token: str
+
+
+# RESPONSES
 
 
 class InviteCreateResponse(BaseModel):
@@ -19,12 +34,6 @@ class InviteCreateResponse(BaseModel):
     issued_by: UUID
     workspace_id: UUID
     expires_at: datetime
-
-
-class InviteAcceptData(BaseModel):
-    token: str
-    username: str
-    password: str
 
 
 class InviteAcceptDataResponse(BaseModel):

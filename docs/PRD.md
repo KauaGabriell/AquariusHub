@@ -176,7 +176,7 @@ O esquema exato, chaves, índices e endpoints serão definidos na implementaçã
 | Tema | Decisão |
 |---|---|
 | Sessão | Sessão expira após 7 dias sem uso, com limite absoluto de 30 dias. Logout revoga a sessão atual; troca de senha ou revogação administrativa encerra as sessões afetadas imediatamente. |
-| Convite | Uso único e validade de 7 dias. Admin pode revogar. Novo convite para o mesmo destinatário e workspace invalida o anterior. |
+| Convite | Uso único e validade de 1 dia. Admin pode revogar. Novo convite para o mesmo destinatário e workspace invalida o anterior. |
 | Avatar | Aceitar JPEG, PNG e WebP, até 5 MB por envio; reprocessar para WebP 512×512. Guardar somente a versão atual em volume persistente da VPS, fora da área pública. Remoção/troca exclui o arquivo ativo; cópias de backup seguem a retenção de backup. |
 | Backup e restauração | Backup automático diário, criptografado e fora da VPS, incluindo PostgreSQL e avatares. Reter 7 cópias diárias e 4 semanais. RPO inicial: até 24 horas. RTO inicial: até 12 horas. Testar restauração completa antes da produção e mensalmente para validar a capacidade operacional. |
 | Decisões adiadas por feature | F2: horário/antecedência e silêncio dos avisos, prioridade/status, recorrência no dia 31, edição de série/ocorrência, responsáveis e retry do Telegram em resultado incerto. F3: frequências e semântica de edição/exclusão da recorrência de lembretes, com deduplicação/retry. F4: horário de avisos de compromissos, efeitos de edição/exclusão, falhas de remoção no Google e reconciliação após conexão tardia. F5: dias/horários previstos, ausência, vigência de participantes e edição da frequência sem reescrever histórico. |

@@ -9,9 +9,10 @@ from src.db.session import AsyncSessionLocal
 from src.modules.emails.emails import send_invite_email
 from src.modules.invites.helpers.token import hash_token
 from src.modules.invites.repository.invite_repository import (
-    emiting_invite,
+    create_invite,
     find_invite_by_id,
     find_invite_by_token_hash,
+    list_active_invites,
 )
 from src.modules.invites.schemas.invite_schemas import (
     InviteAcceptData,
@@ -35,21 +36,31 @@ from src.modules.workspaces.repository.workspace_repository import (
 )
 
 
-async def emiting_invite_service(
+async def issue_invite(
     data: InviteCreateData, current_user: Annotated[User, Depends(get_current_user)]
 ):
-    now = datetime.now(UTC)
     async with AsyncSessionLocal() as db:
         if current_user.general_admin is False:
             raise HTTPException(
-                status_code=403, detail="Operação permitida apenas para Admin"
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Operação permitida apenas para Admin",
             )
 
         workspace = await find_workspace_by_id(data.workspace_id, db)
         if not workspace:
             raise HTTPException(status_code=404, detail="Workspace não encontrado")
 
-        result = await emiting_invite(data, db, current_user)
+        now = datetime.now(UTC)
+        existing_invites = await list_active_invites(
+            workspace_id=data.workspace_id, db=db, invite_email=data.email
+        )
+
+        result = await create_invite(data, db, current_user)
+
+        if existing_invites:
+            for existing_invite in existing_invites:
+                existing_invite.revoked_at = now
+
         invite = result["invite"]
         token = result["token"]
 

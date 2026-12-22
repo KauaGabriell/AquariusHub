@@ -2,6 +2,7 @@ import asyncio
 import os
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -12,11 +13,12 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from src.db.model_registry import configure_models
 from src.modules.identity.domain.enums import WorkspaceMemberRole
-from src.modules.invites.helpers.token import generate_token
+from src.modules.invites.helpers.token import generate_token, hash_token
 from src.modules.invites.models.invite_model import Invite
 from src.modules.invites.schemas.invite_schemas import (
     InviteAcceptData,
     InviteAcceptExistingData,
+    InviteCreateData,
 )
 from src.modules.invites.services import invite_service
 from src.modules.users.models.user import User
@@ -126,6 +128,106 @@ def test_accept_persists_account_membership_and_rejects_replay(monkeypatch):
             with pytest.raises(HTTPException) as error:
                 await invite_service.accept_invite_and_create_account(data)
             assert error.value.status_code == 400
+
+    asyncio.run(scenario())
+
+
+def test_resend_revokes_only_active_invites_for_recipient_and_workspace(monkeypatch):
+    async def scenario():
+        async with isolated_invite(monkeypatch, "valid") as (sessions, original, _):
+            now = datetime.now(UTC)
+            async with sessions.begin() as db:
+                other_workspace = Workspace(
+                    name="Other workspace", user_id=original.issued_by_id
+                )
+                db.add(other_workspace)
+                await db.flush()
+                history = []
+                for email, workspace_id, expires_at, used_at, revoked_at in [
+                    (
+                        original.email,
+                        original.workspace_id,
+                        now - timedelta(days=1),
+                        None,
+                        None,
+                    ),
+                    (
+                        original.email,
+                        original.workspace_id,
+                        now + timedelta(days=1),
+                        now,
+                        None,
+                    ),
+                    (
+                        original.email,
+                        original.workspace_id,
+                        now + timedelta(days=1),
+                        None,
+                        now,
+                    ),
+                    (
+                        original.email,
+                        other_workspace.id,
+                        now + timedelta(days=1),
+                        None,
+                        None,
+                    ),
+                    (
+                        f"other-{uuid4().hex}@example.com",
+                        original.workspace_id,
+                        now + timedelta(days=1),
+                        None,
+                        None,
+                    ),
+                ]:
+                    item = Invite(
+                        email=email,
+                        workspace_id=workspace_id,
+                        issued_by_id=original.issued_by_id,
+                        token_hash=generate_token()["token_hash"],
+                        role=WorkspaceMemberRole.READER,
+                        expires_at=expires_at,
+                        used_at=used_at,
+                        revoked_at=revoked_at,
+                    )
+                    db.add(item)
+                    history.append(item)
+                await db.flush()
+                original_states = {item.id: item.revoked_at for item in history}
+
+            send = AsyncMock()
+            monkeypatch.setattr(invite_service, "send_invite_email", send)
+            admin = User(id=original.issued_by_id, general_admin=True)
+            request = InviteCreateData(
+                email=original.email,
+                workspace_id=original.workspace_id,
+                role=WorkspaceMemberRole.READER,
+            )
+            before = datetime.now(UTC)
+            response = await invite_service.issue_invite(request, admin)
+            after = datetime.now(UTC)
+            send.assert_awaited_once()
+            token = send.await_args.args[0]
+            async with sessions() as db:
+                stored_original = await db.get(Invite, original.id)
+                assert (
+                    stored_original is not None
+                    and stored_original.revoked_at is not None
+                )
+                for item_id, revoked_at in original_states.items():
+                    stored = await db.get(Invite, item_id)
+                    assert stored is not None and stored.revoked_at == revoked_at
+                new_invite = await db.scalar(
+                    select(Invite).where(Invite.token_hash == hash_token(token))
+                )
+                assert new_invite is not None and new_invite.id != original.id
+                assert new_invite.revoked_at is None and new_invite.used_at is None
+                assert (
+                    before + timedelta(days=1)
+                    <= new_invite.expires_at
+                    <= after + timedelta(days=1)
+                )
+                assert response.expires_at == new_invite.expires_at
 
     asyncio.run(scenario())
 

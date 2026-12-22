@@ -23,10 +23,10 @@ router = APIRouter(tags=["Invites"])
     status_code=status.HTTP_201_CREATED,
     summary="Issue an invitation and send an email",
 )
-async def emiting_invite(
+async def issue_invite(
     data: InviteCreateData, current_user: Annotated[User, Depends(get_current_user)]
 ):
-    return await invite_service.emiting_invite_service(data, current_user)
+    return await invite_service.issue_invite(data, current_user)
 
 
 @router.post(

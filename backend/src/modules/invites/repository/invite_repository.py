@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends
 from sqlalchemy import select
@@ -53,5 +54,13 @@ async def find_invite_by_token_hash(
     if for_update:
         query = query.with_for_update()
     result = await db.execute(query)
+    invite = result.scalar_one_or_none()
+    return invite
+
+
+async def find_invite_by_id(
+    invite_id: UUID, db: Annotated[AsyncSession, Depends(get_db)]
+):
+    result = await db.execute(select(Invite).where(Invite.id == invite_id))
     invite = result.scalar_one_or_none()
     return invite

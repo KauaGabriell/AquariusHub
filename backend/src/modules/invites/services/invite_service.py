@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +10,7 @@ from src.modules.emails.emails import send_invite_email
 from src.modules.invites.helpers.token import hash_token
 from src.modules.invites.repository.invite_repository import (
     emiting_invite,
+    find_invite_by_id,
     find_invite_by_token_hash,
 )
 from src.modules.invites.schemas.invite_schemas import (
@@ -185,3 +187,28 @@ async def accept_invite_for_existing_user(
             created_at=invite.created_at,
             expires_at=invite.expires_at,
         )
+
+
+async def revoke_invite(
+    invite_id: UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+
+    async with AsyncSessionLocal() as db:
+        now = datetime.now(UTC)
+        if current_user.general_admin is not True:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Operação permitida apenas para Admin",
+            )
+
+        invite = await find_invite_by_id(invite_id, db=db)
+
+        if not invite:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Convite não encontrado"
+            )
+
+        invite.revoked_at = now
+        await db.commit()
+        return

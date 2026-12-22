@@ -226,3 +226,76 @@ def test_existing_user_acceptance_checks_target_workspace(
                     assert stored.accepted_by_id == user.id
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("existing_account", [False, True])
+def test_unknown_token_is_rejected_without_changes(monkeypatch, existing_account):
+    async def scenario():
+        async with isolated_invite(monkeypatch, "valid") as (sessions, invite, data):
+            invalid_token = generate_token()["token"]
+            if existing_account:
+                async with sessions.begin() as db:
+                    user = User(
+                        username=data.username,
+                        email=invite.email,
+                        password_hash="test-only",
+                    )
+                    db.add(user)
+                    await db.flush()
+                accept = invite_service.accept_invite_for_existing_user(
+                    InviteAcceptExistingData(token=invalid_token), user
+                )
+            else:
+                accept = invite_service.accept_invite_and_create_account(
+                    data.model_copy(update={"token": invalid_token})
+                )
+
+            with pytest.raises(HTTPException) as error:
+                await accept
+            assert error.value.status_code == 404
+            async with sessions() as db:
+                stored = await db.get(Invite, invite.id)
+                assert stored is not None and stored.used_at is None
+                assert stored.accepted_by_id is None and stored.revoked_at is None
+                assert (
+                    await db.scalar(
+                        select(WorkspaceMember.id).where(
+                            WorkspaceMember.workspace_id == invite.workspace_id
+                        )
+                    )
+                    is None
+                )
+                if not existing_account:
+                    assert (
+                        await db.scalar(
+                            select(User.id).where(User.email == invite.email)
+                        )
+                        is None
+                    )
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("case", ["admin", "non_admin", "missing"])
+def test_administrative_revocation(monkeypatch, case):
+    async def scenario():
+        async with isolated_invite(monkeypatch, "valid") as (sessions, invite, data):
+            actor = User(id=invite.issued_by_id, general_admin=case != "non_admin")
+            invite_id = uuid4() if case == "missing" else invite.id
+            if case == "admin":
+                assert await invite_service.revoke_invite(invite_id, actor) is None
+                with pytest.raises(HTTPException) as error:
+                    await invite_service.accept_invite_and_create_account(data)
+                assert error.value.status_code == 400
+            else:
+                with pytest.raises(HTTPException) as error:
+                    await invite_service.revoke_invite(invite_id, actor)
+                assert error.value.status_code == (403 if case == "non_admin" else 404)
+
+            async with sessions() as db:
+                stored = await db.get(Invite, invite.id)
+                assert stored is not None
+                assert (stored.revoked_at is not None) == (case == "admin")
+                assert stored.used_at is None and stored.accepted_by_id is None
+
+    asyncio.run(scenario())

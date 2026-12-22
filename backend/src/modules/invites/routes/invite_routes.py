@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
@@ -49,3 +50,15 @@ async def accept_existing_invite(
     current_user: Annotated[User, Depends(get_current_user)],
 ):
     return await invite_service.accept_invite_for_existing_user(data, current_user)
+
+
+@router.patch(
+    "/{invite_id}/revoke",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Revoke an invitation",
+)
+async def revoke_invite(
+    invite_id: UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    return await invite_service.revoke_invite(invite_id, current_user)
